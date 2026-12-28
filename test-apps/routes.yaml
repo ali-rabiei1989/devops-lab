@@ -1,0 +1,35 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: app-b, namespace: gw-test-b}
+spec:
+  parentRefs: [{name: internal-gw, namespace: envoy-gateway-system}]
+  hostnames: [app-b.gw-test-b.svc.internal]
+  rules:
+    - backendRefs: [{name: app-b, port: 80}]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: app-c, namespace: gw-test-c}
+spec:
+  parentRefs: [{name: internal-gw, namespace: envoy-gateway-system}]
+  hostnames: [app-c.gw-test-c.svc.internal]
+  rules:
+    - backendRefs: [{name: app-c, port: 80}]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: app-b-public, namespace: gw-test-b}
+spec:
+  parentRefs: [{name: public-gw, namespace: envoy-gateway-system}]
+  hostnames: [app-b.public.test]
+  rules:
+    - backendRefs: [{name: app-b, port: 80}]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: app-c-admin, namespace: gw-test-c}
+spec:
+  parentRefs: [{name: admin-gw, namespace: envoy-gateway-system}]
+  hostnames: [app-c.admin.test]
+  rules:
+    - backendRefs: [{name: app-c, port: 80}]

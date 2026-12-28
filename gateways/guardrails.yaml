@@ -1,0 +1,74 @@
+# Rejects a gateway CNP that could affect more than the one app it is named after.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata: {name: gateway-access-guard}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: envoy-gateway-system}}
+    resourceRules:
+      - apiGroups: [cilium.io]
+        apiVersions: [v2]
+        operations: [CREATE, UPDATE]
+        resources: [ciliumnetworkpolicies]
+  variables:
+    - name: baseline
+      expression: "object.metadata.name in ['baseline-internal', 'baseline-public', 'baseline-admin']"
+    - name: rules
+      expression: "has(object.spec) && has(object.spec.ingress) ? object.spec.ingress : []"
+  validations:
+    - expression: "has(object.spec) && !has(object.specs)"
+      message: "Use a single spec."
+    - expression: "!has(object.spec) || (!has(object.spec.ingressDeny) && !has(object.spec.egress) && !has(object.spec.egressDeny))"
+      message: "Only ingress allow rules are permitted; deny or egress rules can cut the whole gateway."
+    - expression: >-
+        variables.baseline || (has(object.spec) && has(object.spec.endpointSelector)
+        && !has(object.spec.endpointSelector.matchExpressions)
+        && has(object.spec.endpointSelector.matchLabels)
+        && object.spec.endpointSelector.matchLabels == {'gateway.envoyproxy.io/owning-gateway-name': 'internal-gw'})
+      message: "endpointSelector must select exactly internal-gw."
+    - expression: >-
+        variables.baseline || (size(variables.rules) > 0 && variables.rules.all(r,
+        has(r.fromEndpoints) && size(r.fromEndpoints) > 0
+        && r.fromEndpoints.all(e, has(e.matchLabels) && 'k8s:io.kubernetes.pod.namespace' in e.matchLabels)))
+      message: "Every rule must name its caller namespaces in fromEndpoints."
+    - expression: >-
+        variables.baseline || variables.rules.all(r, has(r.toPorts) && size(r.toPorts) > 0
+        && r.toPorts.all(p, has(p.ports) && size(p.ports) > 0 && p.ports.all(x, x.port == '10080')
+        && has(p.rules) && has(p.rules.http) && size(p.rules.http) > 0
+        && p.rules.http.all(h, has(h.host) && h.host == object.metadata.name.replace('.', '\\.') + '\\.svc\\.internal')))
+      message: "The policy name must be <service>.<namespace>, and every rule must allow only that host on port 10080."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata: {name: gateway-access-guard}
+spec:
+  policyName: gateway-access-guard
+  validationActions: [Deny]
+---
+# Stops one namespace from taking another namespace's internal hostname.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata: {name: gateway-route-guard}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [gateway.networking.k8s.io]
+        apiVersions: [v1, v1beta1]
+        operations: [CREATE, UPDATE]
+        resources: [httproutes]
+  validations:
+    - expression: "has(object.spec.hostnames) && size(object.spec.hostnames) > 0"
+      message: "hostnames is required; without it the route catches every host on the gateway."
+    - expression: >-
+        !has(object.spec.hostnames) || object.spec.hostnames.all(h,
+        !h.endsWith('.svc.internal') || (h.endsWith('.' + object.metadata.namespace + '.svc.internal') && !h.startsWith('*')))
+      message: "Internal hostnames must be <service>.<own namespace>.svc.internal."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata: {name: gateway-route-guard}
+spec:
+  policyName: gateway-route-guard
+  validationActions: [Deny]

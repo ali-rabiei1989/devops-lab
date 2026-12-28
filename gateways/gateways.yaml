@@ -1,0 +1,116 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata: {name: internal-gw, namespace: envoy-gateway-system}
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService: {name: internal-gw, type: ClusterIP}
+      envoyPDB: {minAvailable: 1}
+      envoyDeployment:
+        replicas: 2
+        container:
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+        pod:
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    topologyKey: kubernetes.io/hostname
+                    labelSelector: {matchLabels: {gateway.envoyproxy.io/owning-gateway-name: internal-gw}}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: internal-gw, namespace: envoy-gateway-system}
+spec:
+  gatewayClassName: envoy-internal
+  infrastructure:
+    parametersRef: {group: gateway.envoyproxy.io, kind: EnvoyProxy, name: internal-gw}
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: "*.svc.internal"
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector: {matchLabels: {gw-internal: "true"}}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata: {name: public-gw, namespace: envoy-gateway-system}
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService: {name: public-gw, type: ClusterIP}
+      envoyPDB: {minAvailable: 1}
+      envoyDeployment:
+        replicas: 2
+        container:
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+        pod:
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    topologyKey: kubernetes.io/hostname
+                    labelSelector: {matchLabels: {gateway.envoyproxy.io/owning-gateway-name: public-gw}}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: public-gw, namespace: envoy-gateway-system}
+spec:
+  gatewayClassName: envoy-internal
+  infrastructure:
+    parametersRef: {group: gateway.envoyproxy.io, kind: EnvoyProxy, name: public-gw}
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: "*.public.test"
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector: {matchLabels: {gw-public: "true"}}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata: {name: admin-gw, namespace: envoy-gateway-system}
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService: {name: admin-gw, type: ClusterIP}
+      envoyPDB: {minAvailable: 1}
+      envoyDeployment:
+        replicas: 2
+        container:
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+        pod:
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    topologyKey: kubernetes.io/hostname
+                    labelSelector: {matchLabels: {gateway.envoyproxy.io/owning-gateway-name: admin-gw}}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: {name: admin-gw, namespace: envoy-gateway-system}
+spec:
+  gatewayClassName: envoy-internal
+  infrastructure:
+    parametersRef: {group: gateway.envoyproxy.io, kind: EnvoyProxy, name: admin-gw}
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: "*.admin.test"
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector: {matchLabels: {gw-admin: "true"}}

@@ -1,0 +1,14 @@
+# prune is on: deleting a file closes that access.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway-access
+  namespace: argocd
+  annotations: {argocd.argoproj.io/compare-options: ServerSideDiff=true}
+spec:
+  project: devops-lab
+  source: {repoURL: https://gitlab.com/ali-rabiei1989/devops-lab.git, targetRevision: main, path: gateway-access}
+  destination: {server: https://kubernetes.default.svc, namespace: envoy-gateway-system}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [ServerSideApply=true]

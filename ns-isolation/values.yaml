@@ -1,0 +1,8 @@
+# Every namespace listed here gets the same isolation policy.
+namespaces:
+  - gw-test-a
+  - gw-test-b
+  - gw-test-c
+# Shared data services: isolated namespaces may connect to these directly.
+dataNamespaces:
+  - kafka

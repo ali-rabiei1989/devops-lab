@@ -1,0 +1,15 @@
+# Who may call app-b.gw-test-b through internal-gw. The name must be <service>.<namespace>.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: app-b.gw-test-b, namespace: envoy-gateway-system}
+spec:
+  endpointSelector:
+    matchLabels: {gateway.envoyproxy.io/owning-gateway-name: internal-gw}
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {"k8s:io.kubernetes.pod.namespace": gw-test-a}
+      toPorts:
+        - ports: [{port: "10080", protocol: TCP}]
+          rules:
+            http:
+              - host: 'app-b\.gw-test-b\.svc\.internal'

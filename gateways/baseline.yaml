@@ -1,0 +1,45 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: baseline-internal, namespace: envoy-gateway-system}
+spec:
+  endpointSelector:
+    matchLabels: {gateway.envoyproxy.io/owning-gateway-name: internal-gw}
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {"k8s:io.kubernetes.pod.namespace": monitoring}
+      toPorts:
+        - ports: [{port: "19001", protocol: TCP}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: baseline-public, namespace: envoy-gateway-system}
+spec:
+  endpointSelector:
+    matchLabels: {gateway.envoyproxy.io/owning-gateway-name: public-gw}
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {"k8s:io.kubernetes.pod.namespace": monitoring}
+      toPorts:
+        - ports: [{port: "19001", protocol: TCP}]
+    # Lab stand-in; on a real cluster this is fromCIDR with the HAProxy IPs.
+    - fromEndpoints:
+        - matchLabels: {"k8s:io.kubernetes.pod.namespace": gw-test-edge, "k8s:app": haproxy-public}
+      toPorts:
+        - ports: [{port: "10080", protocol: TCP}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: baseline-admin, namespace: envoy-gateway-system}
+spec:
+  endpointSelector:
+    matchLabels: {gateway.envoyproxy.io/owning-gateway-name: admin-gw}
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {"k8s:io.kubernetes.pod.namespace": monitoring}
+      toPorts:
+        - ports: [{port: "19001", protocol: TCP}]
+    # Lab stand-in; on a real cluster this is fromCIDR with the HAProxy IPs.
+    - fromEndpoints:
+        - matchLabels: {"k8s:io.kubernetes.pod.namespace": gw-test-edge, "k8s:app": haproxy-admin}
+      toPorts:
+        - ports: [{port: "10080", protocol: TCP}]

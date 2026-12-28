@@ -1,0 +1,17 @@
+# gw-internal / gw-public / gw-admin: may attach routes to that gateway.
+apiVersion: v1
+kind: Namespace
+metadata: {name: gw-test-a, annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}, labels: {gw-test: "true"}}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: gw-test-b, annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}, labels: {gw-test: "true", gw-internal: "true", gw-public: "true"}}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: gw-test-c, annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}, labels: {gw-internal: "true", gw-admin: "true"}}
+---
+# Stands in for the external HAProxy hosts.
+apiVersion: v1
+kind: Namespace
+metadata: {name: gw-test-edge, annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}}

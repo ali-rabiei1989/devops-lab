@@ -1,0 +1,9 @@
+{{- range .Values.dataNamespaces }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ . }}
+  labels: {data-services: "true"}
+  annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
+{{- end }}

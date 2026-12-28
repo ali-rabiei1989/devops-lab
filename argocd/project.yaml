@@ -1,0 +1,14 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: devops-lab, namespace: argocd}
+spec:
+  sourceRepos: [https://gitlab.com/ali-rabiei1989/devops-lab.git]
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: envoy-gateway-system}
+    - {server: https://kubernetes.default.svc, namespace: gw-test-*}
+    - {server: https://kubernetes.default.svc, namespace: kafka}
+  clusterResourceWhitelist:
+    - {group: "", kind: Namespace}
+    - {group: gateway.networking.k8s.io, kind: GatewayClass}
+    - {group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicy}
+    - {group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicyBinding}
