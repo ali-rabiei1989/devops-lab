@@ -8,6 +8,7 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels: {"k8s:io.kubernetes.pod.namespace": gw-test-a}
+        - matchLabels: {"k8s:io.kubernetes.pod.namespace": gw-test-d}
       toPorts:
         - ports: [{port: "10080", protocol: TCP}]
           rules:
