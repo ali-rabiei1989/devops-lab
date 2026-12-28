@@ -3,6 +3,7 @@ namespaces:
   - gw-test-a
   - gw-test-b
   - gw-test-c
+  - gw-test-d
 # Shared data services: isolated namespaces may connect to these directly.
 dataNamespaces:
   - kafka
