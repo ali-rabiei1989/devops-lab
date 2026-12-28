@@ -12,4 +12,4 @@ spec:
         - ports: [{port: "10080", protocol: TCP}]
           rules:
             http:
-              - host: 'app-b\.gw-test-b\.svc\.internal'
+              - host: 'app-d\.gw-test-d\.svc\.internal'
