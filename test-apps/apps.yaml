@@ -121,6 +121,35 @@ spec:
 ---
 apiVersion: apps/v1
 kind: Deployment
+metadata: {name: client-d, namespace: gw-test-d}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: client-d}}
+  template:
+    metadata: {labels: {app: client-d}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      securityContext: {runAsNonRoot: true, runAsUser: 65534, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: client
+          image: docker.io/library/busybox@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
+          command:
+            - sh
+            - -c
+            - |
+              h() { n=$1; shift; echo "$(date -u +%T) $n: $(wget -q -T 3 -O - "$@" 2>&1 | tr '\n' ' ')"; }
+              p() { if nc -z -w 3 "$2" "$3" 2>/dev/null; then echo "$(date -u +%T) $1: open"; else echo "$(date -u +%T) $1: blocked"; fi; }
+              while true; do
+                h internal-to-b http://app-b.gw-test-b.svc.internal/
+                h internal-to-c http://app-c.gw-test-c.svc.internal/
+                sleep 5
+              done
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+---
+apiVersion: apps/v1
+kind: Deployment
 metadata: {name: haproxy-public, namespace: gw-test-edge}
 spec:
   replicas: 1
