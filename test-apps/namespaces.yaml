@@ -15,3 +15,7 @@ metadata: {name: gw-test-c, annotations: {argocd.argoproj.io/sync-options: "Prun
 apiVersion: v1
 kind: Namespace
 metadata: {name: gw-test-edge, annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: gw-test-d, annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}, labels: {gw-internal: "true", gw-public: "true"}}
